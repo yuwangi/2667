@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>登录 · 书海</title>
+    <link rel="stylesheet" href="./assets/tailwind.css" />
+  </head>
+  <body class="text-slate-900">
+    <main class="flex-1 flex flex-col md:flex-row min-h-screen">
+      <!-- 左侧：品牌与插画（纯渐变+光晕，更现代） -->
+      <div class="hidden md:flex md:w-1/2 relative items-center justify-center p-8 lg:p-12 bg-gradient-to-br from-brand-600 via-brand-700 to-brand-900 text-white overflow-hidden">
+        <div aria-hidden="true" class="pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-white/10 blur-3xl"></div>
+        <div aria-hidden="true" class="pointer-events-none absolute -top-24 -right-24 h-80 w-80 rounded-full bg-white/10 blur-3xl"></div>
+        <div class="relative z-10 text-white max-w-lg">
+          <a href="./index.html" class="inline-block text-3xl font-black mb-10 tracking-wide">书海</a>
+          <h2 class="text-4xl lg:text-5xl font-black mb-6 leading-tight">探索书里的无限可能</h2>
+          <p class="text-lg lg:text-xl text-white/80 mb-8 leading-relaxed">
+            加入我们的书评社区，发现下一本让你废寝忘食的好书，分享你的阅读见解。
+          </p>
+          <div class="space-y-4">
+            <div class="flex items-center gap-4 bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-white/10">
+              <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center text-2xl">📚</div>
+              <div>
+                <h4 class="font-bold">海量藏书</h4>
+                <p class="text-sm text-white/70">收录数万本经典与畅销佳作</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Side: Login Form -->
+      <div class="flex-1 flex items-center justify-center p-6 sm:p-12 bg-slate-50">
+        <div class="w-full max-w-md">
+          <div class="mb-10 text-center md:text-left">
+            <a class="text-3xl font-black text-brand-600 mb-6 inline-block" href="./index.html">书海</a>
+            <h1 class="text-3xl lg:text-4xl font-black text-slate-900 mb-2 tracking-tight">欢迎回来</h1>
+            <p class="text-slate-500 font-medium">请登录您的账号以继续</p>
+          </div>
+
+          <div class="card !bg-white shadow-2xl shadow-brand-900/5">
+            <form id="login-form" class="space-y-5">
+              <div>
+                <label class="label">用户名</label>
+                <input name="username" class="input" placeholder="请输入用户名" required />
+                <p class="text-sm text-red-600 mt-2 hidden" id="err-username"></p>
+              </div>
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <label class="label !mb-0">密码</label>
+                </div>
+                <div class="relative">
+                  <input id="pwd" name="password" type="password" class="input pr-12" placeholder="请输入密码" required />
+                  <button id="toggle-pwd" type="button" class="absolute inset-y-0 right-2 my-auto px-2 text-slate-500 hover:text-slate-700">显示</button>
+                </div>
+                <p class="text-sm text-red-600 mt-2 hidden" id="err-password"></p>
+              </div>
+              <button class="btn w-full text-lg py-4 mt-2" type="submit">立即登录</button>
+            </form>
+            <div class="mt-8 pt-8 border-t border-slate-100 text-center">
+              <p class="text-slate-500 font-medium">
+                还没有账号？
+                <a class="font-black text-brand-600 hover:underline ml-1" href="./register.html">免费注册</a>
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <script type="module">
+      import { api } from './js/api.js';
+      import { showToast } from './js/ui.js';
+      import { state } from './js/state.js';
+      import { LoginSchema } from './js/validators.js';
+
+      const togglePwd = document.querySelector('#toggle-pwd');
+      const pwd = document.querySelector('#pwd');
+      const form = document.querySelector('#login-form');
+
+      togglePwd?.addEventListener('click', () => {
+        const isPwd = pwd.type === 'password';
+        pwd.type = isPwd ? 'text' : 'password';
+        togglePwd.textContent = isPwd ? '隐藏' : '显示';
+      });
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(form);
+        const payload = {
+          username: fd.get('username').trim(),
+          password: fd.get('password').trim(),
+        };
+        const parsed = LoginSchema.safeParse(payload);
+        document.querySelector('#err-username').classList.add('hidden');
+        document.querySelector('#err-password').classList.add('hidden');
+        if (!parsed.success) {
+          const issue = parsed.error.issues[0];
+          const path = issue.path[0];
+          document.querySelector(`#err-${path}`).textContent = issue.message;
+          document.querySelector(`#err-${path}`).classList.remove('hidden');
+          return;
+        }
+        try {
+          const res = await api.login(payload);
+          state.token = res.data.token;
+          state.user = res.data.user;
+          showToast('登录成功', 'success');
+          setTimeout(() => (location.href = './index.html'), 800);
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      });
+    </script>
+    <script src="./js/ui.js" type="module"></script>
+  </body>
+  </html>

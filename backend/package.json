@@ -1,0 +1,29 @@
+{
+  "name": "bookhub-backend",
+  "version": "1.0.0",
+  "description": "图书推荐与书评分享网站 - 后端服务 (Express + Prisma + MySQL)",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node src/index.js",
+    "seed": "node prisma/seed.js",
+    "prisma:generate": "prisma generate",
+    "prisma:push": "prisma db push --accept-data-loss",
+    "postinstall": "prisma generate"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.9.1",
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "express": "^4.18.3",
+    "express-winston": "^4.2.0",
+    "jsonwebtoken": "^9.0.2",
+    "winston": "^3.13.0",
+    "zod": "^3.22.4"
+  },
+  "devDependencies": {
+    "prisma": "^5.9.1"
+  }
+}
+

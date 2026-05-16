@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>图书详情 · 书海</title>
+    <link rel="stylesheet" href="./assets/tailwind.css" />
+  </head>
+  <body class="text-slate-900">
+    <header class="sticky top-0 z-50 backdrop-blur-xl bg-white/70 border-b border-slate-200/50">
+      <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between gap-4">
+        <a class="text-2xl font-black tracking-tighter text-brand-600 shrink-0" href="./index.html">书海</a>
+        <nav class="flex items-center gap-4 sm:gap-8 overflow-x-auto no-scrollbar">
+          <a class="nav-link whitespace-nowrap" href="./books.html">发现</a>
+          <a class="nav-link whitespace-nowrap" href="./profile.html" data-authed>我的</a>
+          <a class="btn !px-5 !py-2 text-sm whitespace-nowrap" href="./login.html" data-guest>登录</a>
+          <div data-authed class="hidden flex items-center gap-4 shrink-0">
+            <span class="text-slate-600 text-sm hidden sm:inline">你好，<b id="nav-username" class="text-slate-900 font-bold"></b></span>
+            <button id="logout-btn" class="btn-outline !px-4 !py-1.5 text-sm">退出</button>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-6 py-12">
+      <section class="grid grid-cols-1 lg:grid-cols-[380px,1fr] gap-12 lg:gap-20">
+        <!-- Left: Cover & Basic Info -->
+        <div class="space-y-8 animate-fade-in">
+          <div class="aspect-[3/4] w-full rounded-[2.5rem] bg-slate-100 overflow-hidden shadow-2xl shadow-brand-100/50 ring-1 ring-black/5">
+            <img id="cover" class="w-full h-full object-cover" src="" alt="" />
+          </div>
+          <div class="space-y-4 px-4 text-center lg:text-left">
+            <h1 id="title" class="text-4xl font-black text-slate-900 tracking-tight"></h1>
+            <p id="author" class="text-xl text-slate-500 font-medium"></p>
+            <div id="tags" class="flex flex-wrap gap-2 justify-center lg:justify-start"></div>
+          </div>
+        </div>
+
+        <!-- Right: Description & Reviews -->
+        <div class="space-y-12">
+          <div class="card !p-10 !bg-white/50 border-none shadow-sm">
+            <h2 class="text-2xl font-bold text-slate-900 mb-6 flex items-center gap-2">
+              <span class="w-8 h-8 bg-brand-100 text-brand-600 rounded-lg flex items-center justify-center text-sm">📖</span>
+              书籍简介
+            </h2>
+            <p id="desc" class="text-lg text-slate-600 leading-relaxed whitespace-pre-wrap"></p>
+          </div>
+
+          <div class="space-y-8">
+            <div class="flex items-center justify-between">
+              <h2 class="text-2xl font-bold text-slate-900">书友影评</h2>
+              <button class="nav-link text-brand-600 font-bold" onclick="if(!state.token) { location.href='./login.html' } else { document.querySelector('#review-form').scrollIntoView({behavior:'smooth'}) }">发表评论</button>
+            </div>
+
+            <div id="review-form" class="card !p-8 !bg-brand-50/50 border-brand-100/50 shadow-none" data-authed>
+              <h3 class="text-lg font-bold mb-6">发布您的阅读见解</h3>
+              <form class="space-y-6">
+                <div>
+                  <label class="label">给这本书打个分吧</label>
+                  <div class="flex items-center gap-4">
+                    <input name="rating" type="number" min="1" max="5" value="5" class="input !w-24 text-center text-xl font-bold text-brand-600" />
+                    <span class="text-slate-400">/ 5 分</span>
+                  </div>
+                </div>
+                <div>
+                  <label class="label">你的见解</label>
+                  <textarea name="content" rows="4" class="input !bg-white" placeholder="写下真实、有价值的想法..."></textarea>
+                </div>
+                <button class="btn !px-12" type="submit">立即发布</button>
+              </form>
+            </div>
+
+            <div id="reviews" class="space-y-6"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <template id="review-tpl">
+      <div class="border border-slate-100 rounded-xl p-4 hover:shadow-sm transition">
+        <div class="flex items-center justify-between mb-1">
+          <div class="text-amber-600 text-sm"></div>
+          <button class="text-sm text-red-600 hover:underline" data-authed data-delete>删除</button>
+        </div>
+        <div class="text-slate-800"></div>
+        <div class="text-slate-500 text-sm mt-1"></div>
+      </div>
+    </template>
+
+    <script type="module">
+      import { api } from './js/api.js';
+      import { showToast, showConfirm } from './js/ui.js';
+      import { state, bindAuthDom } from './js/state.js';
+
+      bindAuthDom();
+      const logoutBtn = document.querySelector('#logout-btn');
+      if (logoutBtn) logoutBtn.onclick = () => { state.logout(); location.reload(); };
+
+      const id = new URL(location.href).searchParams.get('id');
+      if (!id) location.href = './books.html';
+
+      const $ = (sel) => document.querySelector(sel);
+      function renderDetail(b) {
+        $('#cover').src = b.coverUrl || 'https://images.unsplash.com/photo-1524578271613-d550eacf6090?q=80&w=400&h=560&fit=crop';
+        $('#title').textContent = b.title;
+        $('#author').textContent = b.author;
+        $('#desc').textContent = b.description;
+        
+        const tagsWrap = $('#tags');
+        tagsWrap.innerHTML = '';
+        if (Array.isArray(b.tags)) {
+          b.tags.forEach(tag => {
+            const span = document.createElement('span');
+            span.className = 'px-3 py-1 bg-slate-100 text-slate-600 rounded-full text-sm font-medium';
+            span.textContent = tag;
+            tagsWrap.appendChild(span);
+          });
+        }
+      }
+
+      function renderReviews(b) {
+        const list = $('#reviews');
+        const tpl = $('#review-tpl').content;
+        list.innerHTML = '';
+        if (!b.reviews || !b.reviews.length) {
+          list.innerHTML = '<div class="text-slate-400 py-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200">暂无评论，快来抢沙发吧</div>';
+          return;
+        }
+        b.reviews.forEach((r) => {
+          const node = tpl.cloneNode(true);
+          const stars = '★'.repeat(r.rating) + '☆'.repeat(5 - r.rating);
+          node.querySelector('.text-amber-600').textContent = stars;
+          node.querySelector('.text-slate-800').textContent = r.content;
+          node.querySelector('.text-slate-500').textContent = `@${r.user.username} · ${new Date(r.createdAt).toLocaleDateString()}`;
+          const delBtn = node.querySelector('[data-delete]');
+          if (!state.user || state.user.id !== r.userId) {
+            delBtn.style.display = 'none';
+          } else {
+            delBtn.onclick = async () => {
+              const ok = await showConfirm({ title: '删除书评', message: '确定要删除这条书评吗？该操作不可撤销。' });
+              if (!ok) return;
+              try {
+                await api.deleteReview(r.id, state.token);
+                showToast('已删除', 'success');
+                location.reload();
+              } catch (e) {
+                showToast(e.message, 'error');
+              }
+            };
+          }
+          list.appendChild(node);
+        });
+      }
+
+      api.bookDetail(id).then((res) => {
+        const b = res.data;
+        renderDetail(b);
+        renderReviews(b);
+      }).catch((e) => showToast(e.message, 'error'));
+
+      // 发布书评
+      const form = document.querySelector('#review-form form');
+      if (form) {
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const fd = new FormData(form);
+          const payload = {
+            rating: Number(fd.get('rating')),
+            content: fd.get('content').trim(),
+          };
+          if (!state.token) {
+            location.href = './login.html';
+            return;
+          }
+          if (payload.rating < 1 || payload.rating > 5 || payload.content.length < 5) {
+            showToast('请填写有效评分与不少于 5 个字的内容', 'error');
+            return;
+          }
+          try {
+            await api.addReview(id, payload, state.token);
+            showToast('发布成功', 'success');
+            setTimeout(() => location.reload(), 600);
+          } catch (err) {
+            showToast(err.message, 'error');
+          }
+        });
+      }
+    </script>
+    <script src="./js/ui.js" type="module"></script>
+  </body>
+  </html>
+

@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>书海 · 图书推荐与书评分享</title>
+    <link rel="stylesheet" href="./assets/tailwind.css" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Ctext y='24'%3E📚%3C/text%3E%3C/svg%3E" />
+  </head>
+  <body class="text-slate-900">
+    <header class="sticky top-0 z-50 backdrop-blur-xl bg-white/70 border-b border-slate-200/50">
+      <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between gap-4">
+        <a class="text-2xl font-black tracking-tighter text-brand-600 shrink-0" href="./index.html">书海</a>
+        <nav class="flex items-center gap-4 sm:gap-8 overflow-x-auto no-scrollbar">
+          <a class="nav-link whitespace-nowrap" href="./books.html">发现</a>
+          <a class="nav-link whitespace-nowrap" href="./profile.html" data-authed>我的</a>
+          <a class="btn !px-5 !py-2 text-sm whitespace-nowrap" href="./login.html" data-guest>登录</a>
+          <div data-authed class="hidden flex items-center gap-4 shrink-0">
+            <span class="text-slate-600 text-sm hidden sm:inline">你好，<b id="nav-username" class="text-slate-900 font-bold"></b></span>
+            <button id="logout-btn" class="btn-outline !px-4 !py-1.5 text-sm">退出</button>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-6 flex-1">
+      <section class="py-16 md:py-24 lg:py-32 relative overflow-hidden">
+        <div class="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full -z-10 pointer-events-none opacity-40">
+          <div class="absolute top-0 right-0 w-72 h-72 sm:w-96 sm:h-96 bg-brand-200 rounded-full mix-blend-multiply filter blur-3xl animate-blob"></div>
+          <div class="absolute bottom-0 left-0 w-72 h-72 sm:w-96 sm:h-96 bg-blue-200 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-2000"></div>
+        </div>
+        
+        <div class="text-center max-w-3xl mx-auto space-y-8 animate-fade-in">
+          <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-50 border border-brand-100 text-brand-700 text-sm font-bold">
+            <span>✨</span> 发现阅读的纯粹乐趣
+          </div>
+          <h1 class="text-4xl sm:text-5xl md:text-7xl font-black tracking-tight text-slate-900 leading-[1.1]">
+            在书海中，<br/><span class="text-brand-600">遇见契合的灵魂</span>
+          </h1>
+          <p class="text-lg sm:text-xl text-slate-500 leading-relaxed md:px-12 font-medium">
+            收录数万本经典与畅销佳作，真实书评分享，与数十万书友共同构建深度阅读圈。
+          </p>
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
+            <a class="btn !px-10 !py-4 text-lg shadow-xl shadow-brand-500/20 w-full sm:w-auto" href="./books.html">开始探索</a>
+            <a class="btn-outline !px-10 !py-4 text-lg w-full sm:w-auto" href="./register.html" data-guest>加入社区</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="py-12">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between mb-10 gap-4">
+          <div>
+            <h2 class="text-3xl font-black text-slate-900 mb-2">今日佳作</h2>
+            <p class="text-slate-500 font-medium text-lg">根据您的兴趣，我们为您挑选了这些书籍</p>
+          </div>
+          <a class="nav-link font-black text-brand-600 flex items-center gap-1 group" href="./books.html">
+            浏览更多 <span class="group-hover:translate-x-1 transition-transform">→</span>
+          </a>
+        </div>
+        
+        <div id="rec-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-10">
+          <!-- 卡片骨架屏 -->
+          <template id="card-tpl">
+            <a class="group relative block" href="#">
+              <div class="aspect-[3/4] w-full rounded-2xl bg-slate-200 overflow-hidden mb-6 shadow-lg group-hover:shadow-2xl group-hover:-translate-y-2 transition-all duration-500 relative">
+                <img class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 bg-slate-200" src="" alt="" loading="lazy" />
+                <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex items-end p-6">
+                  <span class="text-white font-black text-lg">立即阅读 →</span>
+                </div>
+              </div>
+              <div class="space-y-2">
+                <h3 class="font-black text-xl text-slate-900 line-clamp-1 group-hover:text-brand-600 transition-colors"></h3>
+                <p class="text-slate-500 text-base font-bold"></p>
+                <div class="flex items-center gap-3">
+                  <div class="flex text-amber-500 text-lg rating-stars tracking-tighter"></div>
+                  <span class="text-sm font-black text-slate-400 stats"></span>
+                </div>
+              </div>
+            </a>
+          </template>
+        </div>
+      </section>
+    </main>
+
+    <script type="module">
+      import { api } from './js/api.js';
+      import { showToast } from './js/ui.js';
+      import { state, bindAuthDom } from './js/state.js';
+
+      bindAuthDom();
+      const logoutBtn = document.querySelector('#logout-btn');
+      if (logoutBtn) {
+        logoutBtn.onclick = () => {
+          state.logout();
+          location.reload();
+        };
+      }
+
+      const list = document.querySelector('#rec-list');
+      const tpl = document.querySelector('#card-tpl').content;
+      function renderLoading(n = 8) {
+        list.innerHTML = '';
+        for (let i = 0; i < n; i++) {
+          const sk = document.createElement('div');
+          sk.className = 'card';
+          sk.innerHTML = `
+            <div class="aspect-[3/4] w-full rounded-xl bg-slate-100 animate-pulse mb-4"></div>
+            <div class="h-5 bg-slate-100 animate-pulse rounded w-3/4 mb-2"></div>
+            <div class="h-4 bg-slate-100 animate-pulse rounded w-1/2"></div>
+          `;
+          list.appendChild(sk);
+        }
+      }
+      function render(items = []) {
+        list.innerHTML = '';
+        items.forEach((b) => {
+          const node = tpl.cloneNode(true);
+          const a = node.querySelector('a');
+          a.href = `./book.html?id=${b.id}`;
+          node.querySelector('img').src = b.coverUrl || 'https://images.unsplash.com/photo-1524578271613-d550eacf6090?q=80&w=400&h=560&fit=crop';
+          node.querySelector('h3').textContent = b.title;
+          node.querySelector('p').textContent = b.author;
+          
+          // Render stars
+          const starsWrap = node.querySelector('.rating-stars');
+          const rating = Math.round(b.rating || 0);
+          starsWrap.innerHTML = '★'.repeat(rating) + '☆'.repeat(5 - rating);
+          
+          node.querySelector('.stats').textContent = `(${b.rating}) · ${b.reviewsCount} 条书评`;
+          list.appendChild(node);
+        });
+      }
+      renderLoading();
+      api.recommendations()
+        .then((res) => render(res.data))
+        .catch((e) => showToast(e.message, 'error'));
+    </script>
+    <script src="./js/ui.js" type="module"></script>
+  </body>
+  </html>
