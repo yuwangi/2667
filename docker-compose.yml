@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  db:
+    image: mysql:8.0
+    container_name: bookhub-2667-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: bookhub
+      TZ: Asia/Shanghai
+    command: [
+      "--character-set-server=utf8mb4",
+      "--collation-server=utf8mb4_unicode_ci",
+      "--default-authentication-plugin=mysql_native_password"
+    ]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -proot --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - db_data_2667:/var/lib/mysql
+    ports:
+      - "2667:3306"
+
+  backend:
+    build: ./backend
+    container_name: bookhub-2667-backend
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: mysql://root:root@db:3306/bookhub
+      JWT_SECRET: "bookhub-2667-secret"
+      TZ: Asia/Shanghai
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8667:3000"
+    networks:
+      - default
+
+  frontend:
+    build: ./frontend
+    container_name: bookhub-2667-frontend
+    depends_on:
+      - backend
+    ports:
+      - "3667:80"
+    networks:
+      - default
+
+volumes:
+  db_data_2667:
+    driver: local

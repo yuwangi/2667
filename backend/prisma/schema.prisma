@@ -1,0 +1,46 @@
+// Prisma ORM 配置，使用 MySQL，统一 utf8mb4
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  username     String    @unique
+  passwordHash String
+  createdAt    DateTime  @default(now())
+  reviews      Review[]
+}
+
+model Book {
+  id          Int       @id @default(autoincrement())
+  title       String
+  author      String
+  coverUrl    String?
+  description String
+  tags        Json?
+  createdAt   DateTime   @default(now())
+  reviews     Review[]
+
+  @@index([title])
+  @@index([author])
+}
+
+model Review {
+  id        Int      @id @default(autoincrement())
+  rating    Int
+  content   String
+  createdAt DateTime @default(now())
+  bookId    Int
+  userId    Int
+  book      Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([bookId])
+  @@index([userId])
+}
+

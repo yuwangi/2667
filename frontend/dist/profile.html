@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>我的书评 · 书海</title>
+    <link rel="stylesheet" href="./assets/tailwind.css" />
+  </head>
+  <body class="text-slate-900">
+    <header class="sticky top-0 z-50 backdrop-blur-xl bg-white/70 border-b border-slate-200/50">
+      <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between gap-4">
+        <a class="text-2xl font-black tracking-tighter text-brand-600 shrink-0" href="./index.html">书海</a>
+        <nav class="flex items-center gap-4 sm:gap-8 overflow-x-auto no-scrollbar">
+          <a class="nav-link whitespace-nowrap" href="./books.html">发现</a>
+          <a class="nav-link font-bold text-brand-600 whitespace-nowrap" href="./profile.html" data-authed>我的</a>
+          <a class="btn !px-5 !py-2 text-sm whitespace-nowrap" href="./login.html" data-guest>登录</a>
+          <div data-authed class="hidden flex items-center gap-4 shrink-0">
+            <span class="text-slate-600 text-sm hidden sm:inline">你好，<b id="nav-username" class="text-slate-900 font-bold"></b></span>
+            <button id="logout-btn" class="btn-outline !px-4 !py-1.5 text-sm">退出</button>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-6 py-12">
+      <section class="max-w-4xl mx-auto">
+        <div class="mb-12">
+          <h1 class="text-4xl font-black text-slate-900 mb-2">我的阅读足迹</h1>
+          <p class="text-slate-500 text-lg">您在这里记录的所有书评和感悟</p>
+        </div>
+        <div class="space-y-6" id="list"></div>
+      </section>
+    </main>
+
+    <template id="item-tpl">
+      <div class="card !p-8 !bg-white hover:shadow-2xl hover:-translate-y-1 transition-all duration-300">
+        <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
+          <div class="space-y-4 flex-1">
+            <div class="flex items-center gap-3">
+              <span class="px-3 py-1 bg-brand-50 text-brand-600 rounded-full text-xs font-bold uppercase tracking-wider">Book Review</span>
+              <span class="text-amber-500 font-bold stars"></span>
+            </div>
+            <a class="text-2xl font-bold text-slate-900 hover:text-brand-600 transition-colors block" href="#"></a>
+            <p class="text-lg text-slate-600 leading-relaxed content"></p>
+            <div class="text-slate-400 text-sm font-medium date"></div>
+          </div>
+          <div class="flex md:flex-col items-center gap-2">
+            <a href="#" class="btn !px-4 !py-2 !text-xs !bg-slate-100 !text-slate-600 hover:!bg-brand-600 hover:!text-white shadow-none">查看书籍</a>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <script type="module">
+      import { api } from './js/api.js';
+      import { showToast } from './js/ui.js';
+      import { state, bindAuthDom } from './js/state.js';
+
+      if (!state.token) location.href = './login.html';
+
+      bindAuthDom();
+      const logoutBtn = document.querySelector('#logout-btn');
+      if (logoutBtn) logoutBtn.onclick = () => { state.logout(); location.href = './login.html'; };
+
+      const list = document.querySelector('#list');
+      const tpl = document.querySelector('#item-tpl').content;
+
+      api.meReviews(state.token).then((res) => {
+        const items = res.data;
+        if (!items.length) {
+          list.innerHTML = '<div class=\"text-slate-500\">暂时还没有书评，去发现页看看吧～</div>';
+          return;
+        }
+        list.innerHTML = '';
+        items.forEach((r) => {
+          const node = tpl.cloneNode(true);
+          const a = node.querySelector('a');
+          const bookLink = node.querySelector('.btn');
+          
+          a.textContent = r.book.title;
+          a.href = `./book.html?id=${r.bookId}`;
+          bookLink.href = `./book.html?id=${r.bookId}`;
+          
+          const starsWrap = node.querySelector('.stars');
+          starsWrap.textContent = '★'.repeat(r.rating) + '☆'.repeat(5 - r.rating);
+          
+          node.querySelector('.content').textContent = r.content;
+          node.querySelector('.date').textContent = new Date(r.createdAt).toLocaleDateString();
+          list.appendChild(node);
+        });
+      }).catch((e) => showToast(e.message, 'error'));
+    </script>
+    <script src="./js/ui.js" type="module"></script>
+  </body>
+  </html>
+

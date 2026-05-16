@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>发现图书 · 书海</title>
+    <link rel="stylesheet" href="./assets/tailwind.css" />
+  </head>
+  <body class="text-slate-900">
+    <header class="sticky top-0 z-50 backdrop-blur-xl bg-white/70 border-b border-slate-200/50">
+      <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between gap-4">
+        <a class="text-2xl font-black tracking-tighter text-brand-600 shrink-0" href="./index.html">书海</a>
+        <nav class="flex items-center gap-4 sm:gap-8 overflow-x-auto no-scrollbar">
+          <a class="nav-link whitespace-nowrap" href="./profile.html" data-authed>我的</a>
+          <a class="btn !px-5 !py-2 text-sm whitespace-nowrap" href="./login.html" data-guest>登录</a>
+          <div data-authed class="hidden flex items-center gap-4 shrink-0">
+            <span class="text-slate-600 text-sm hidden sm:inline">你好，<b id="nav-username" class="text-slate-900 font-bold"></b></span>
+            <button id="logout-btn" class="btn-outline !px-4 !py-1.5 text-sm">退出</button>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-6 py-12 flex-1">
+      <section class="max-w-3xl mx-auto mb-16 text-center animate-fade-in">
+        <h1 class="text-4xl sm:text-5xl font-black text-slate-900 mb-8 tracking-tight leading-tight">探索您的下一本好书</h1>
+        <div class="relative flex items-center gap-2 bg-white rounded-3xl p-2 shadow-2xl shadow-brand-900/10 border border-brand-100 group transition-all focus-within:ring-4 focus-within:ring-brand-500/10">
+          <span class="pl-4 text-2xl group-focus-within:scale-110 transition-transform">🔍</span>
+          <input id="q" class="w-full bg-transparent border-none focus:ring-0 focus:outline-none text-lg px-2 py-4 placeholder:text-slate-400 font-medium" placeholder="搜索书名 / 作者 / 简介" />
+          <button id="search-btn" class="btn !px-8 !py-4 !rounded-2xl whitespace-nowrap">立即搜索</button>
+        </div>
+      </section>
+
+      <section class="animate-fade-in" style="animation-delay: 0.2s">
+        <div class="flex items-center justify-between mb-10">
+          <h2 class="text-2xl font-black text-slate-900">全部藏书</h2>
+          <span id="results-count" class="text-slate-400 font-bold text-sm"></span>
+        </div>
+        
+        <div id="list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-10"></div>
+        <template id="card-tpl">
+          <a class="group relative block" href="#">
+            <div class="aspect-[3/4] w-full rounded-2xl bg-slate-200 overflow-hidden mb-6 shadow-lg group-hover:shadow-2xl group-hover:-translate-y-2 transition-all duration-500 relative">
+              <img class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 bg-slate-200" src="" alt="" loading="lazy" />
+              <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex items-end p-6">
+                <span class="text-white font-black text-lg">点击详情 →</span>
+              </div>
+            </div>
+            <div class="space-y-2">
+              <h3 class="font-black text-xl text-slate-900 line-clamp-1 group-hover:text-brand-600 transition-colors"></h3>
+              <p class="text-slate-500 text-base font-bold"></p>
+              <div class="flex items-center gap-3">
+                <div class="flex text-amber-500 text-lg rating-stars tracking-tighter"></div>
+                <span class="text-sm font-black text-slate-400 stats"></span>
+              </div>
+            </div>
+          </a>
+        </template>
+      </section>
+    </main>
+
+    <script type="module">
+      import { api } from './js/api.js';
+      import { showToast } from './js/ui.js';
+      import { state, bindAuthDom } from './js/state.js';
+
+      bindAuthDom();
+      const logoutBtn = document.querySelector('#logout-btn');
+      if (logoutBtn) logoutBtn.onclick = () => { state.logout(); location.reload(); };
+
+      const list = document.querySelector('#list');
+      const tpl = document.querySelector('#card-tpl').content;
+      function renderLoading(n = 12) {
+        list.innerHTML = '';
+        for (let i = 0; i < n; i++) {
+          const sk = document.createElement('div');
+          sk.className = 'card';
+          sk.innerHTML = `
+            <div class="aspect-[3/4] w-full rounded-xl bg-slate-100 animate-pulse mb-4"></div>
+            <div class="h-5 bg-slate-100 animate-pulse rounded w-3/4 mb-2"></div>
+            <div class="h-4 bg-slate-100 animate-pulse rounded w-1/2"></div>
+          `;
+          list.appendChild(sk);
+        }
+      }
+      function render(items = []) {
+        list.innerHTML = '';
+        if (!items.length) {
+          list.innerHTML = '<div class=\"text-slate-500\">未找到相关图书</div>';
+          return;
+        }
+        items.forEach((b) => {
+          const node = tpl.cloneNode(true);
+          const a = node.querySelector('a');
+          a.href = `./book.html?id=${b.id}`;
+          node.querySelector('img').src = b.coverUrl || 'https://images.unsplash.com/photo-1524578271613-d550eacf6090?q=80&w=400&h=560&fit=crop';
+          node.querySelector('h3').textContent = b.title;
+          node.querySelector('p').textContent = b.author;
+          
+          // Render stars
+          const starsWrap = node.querySelector('.rating-stars');
+          const rating = Math.round(b.rating || 0);
+          starsWrap.innerHTML = '★'.repeat(rating) + '☆'.repeat(5 - rating);
+          
+          node.querySelector('.stats').textContent = `(${b.rating}) · ${b.reviewsCount} 条书评`;
+          list.appendChild(node);
+        });
+      }
+      function load(q = '') {
+        renderLoading();
+        api.listBooks(q)
+          .then((res) => render(res.data))
+          .catch((e) => showToast(e.message, 'error'));
+      }
+      load();
+
+      document.querySelector('#search-btn').onclick = () => {
+        const q = document.querySelector('#q').value.trim();
+        load(q);
+      };
+      document.querySelector('#q').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') document.querySelector('#search-btn').click();
+      });
+    </script>
+    <script src="./js/ui.js" type="module"></script>
+  </body>
+  </html>
